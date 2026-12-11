@@ -1,0 +1,518 @@
+
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#174ea6">
+<title>Norsk Grammatikk A1–A2</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#18243a;background:#f1f5f9}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;max-width:760px;margin-inline:auto}
+header{text-align:center;padding:14px 0}
+h1{font-size:27px;color:#174ea6;margin:5px}
+.sub{color:#64748b}
+.card{background:white;padding:18px;border-radius:17px;margin:13px 0;box-shadow:0 3px 12px #1720330d}
+label{display:block;font-weight:600;margin-top:10px}
+input,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;background:white;margin-top:6px}
+button{font-size:15px;border:0;border-radius:10px;padding:13px 15px;cursor:pointer;background:#174ea6;color:white}
+button:disabled{opacity:.45;cursor:default}
+.primary{width:100%;font-weight:700;margin-top:13px}
+.secondary{background:#e8eef8;color:#17345f}
+.ghost{background:transparent;color:#174ea6}
+.option{display:flex;width:100%;text-align:left;align-items:center;gap:10px;margin:8px 0;background:#edf2f9;color:#18243a;border:2px solid transparent}
+.option .letter{background:white;border-radius:8px;padding:6px 10px;font-weight:700}
+.option.selected{border-color:#2872d8;background:#e0edff}
+.option.correct{border-color:#16834a;background:#e4f7eb}
+.option.wrong{border-color:#c83c3c;background:#fff0f0}
+.row{display:flex;gap:9px;align-items:center}
+.row>*{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f1f5f9;padding:12px 5px;border-radius:12px;text-align:center}
+.stat strong{font-size:23px;display:block}
+.stat span{font-size:12px;color:#64748b}
+.progress{height:7px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin:12px 0}
+#bar{height:100%;width:0;background:#2475d8;transition:width .2s}
+.muted{font-size:13px;color:#64748b}
+#feedback{line-height:1.5}
+.good{color:#16834a}.bad{color:#bd3434}
+h2{font-size:21px}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #e2e8f0}
+footer{text-align:center;color:#64748b;font-size:12px;padding:20px}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#e5edfb;color:#174ea6;font-size:12px}
+@media(max-width:420px){body{padding:9px}.card{padding:14px}h1{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+<h1>🇳🇴 Norsk Grammatikk A1–A2</h1>
+<div class="sub">Øv på norsk – ett spørsmål om gangen</div>
+</header>
+
+<section class="card" id="setup">
+<h2>Velkommen!</h2>
+<label for="student">Navnet ditt</label>
+<input id="student" maxlength="35" placeholder="Skriv navnet ditt">
+<label for="mode">Øvingsmodus</label>
+<select id="mode">
+<option value="practice">Vanlig øving</option>
+<option value="exam">Eksamen – 20 spørsmål, 10 minutter</option>
+<option value="quick">Kort økt – 10 spørsmål</option>
+</select>
+<label for="topic">Velg tema</label>
+<select id="topic">
+<option value="all">Alle temaer</option>
+<option value="articles">En, ei eller et</option>
+<option value="present">Verb i presens</option>
+<option value="past">Preteritum</option>
+<option value="word">Ordstilling</option>
+<option value="pronouns">Pronomen</option>
+<option value="negation">Ikke og ingen</option>
+<option value="prep">Preposisjoner</option>
+<option value="questions">Spørsmål</option>
+</select>
+<button class="primary" id="start">Start øving</button>
+<p class="muted">Spørsmålene blandes automatisk. Resultater lagres lokalt på enheten.</p>
+</section>
+
+<section class="card hidden" id="quiz">
+<div class="row">
+<div><span class="pill" id="category">Grammatikk</span></div>
+<div style="text-align:right"><strong id="timer">⏱ 10:00</strong></div>
+</div>
+<div class="progress"><div id="bar"></div></div>
+<div class="muted" id="progressText">Spørsmål 1</div>
+<div class="stats" style="margin:13px 0">
+<div class="stat"><strong id="points">0</strong><span>Poeng</span></div>
+<div class="stat"><strong id="streak">0</strong><span>Riktig på rad</span></div>
+<div class="stat"><strong id="percent">—</strong><span>Riktige svar</span></div>
+</div>
+<h2 id="question">Klar?</h2>
+<div id="options"></div>
+<div id="feedback" aria-live="polite"></div>
+<div class="row" style="margin-top:12px">
+<button class="secondary" id="hint">💡 Vis et hint</button>
+<button class="secondary" id="listen">🔊 Lytt</button>
+</div>
+<div class="row" style="margin-top:8px">
+<button id="check">Sjekk svar</button>
+<button id="next" disabled>Neste spørsmål →</button>
+</div>
+<button class="ghost" id="quit">Avslutt øving</button>
+</section>
+
+<section class="card hidden" id="results">
+<h2>🏁 Resultat</h2>
+<div id="summary"></div>
+<div class="stats">
+<div class="stat"><strong id="finalScore">0</strong><span>Poeng</span></div>
+<div class="stat"><strong id="finalPercent">0%</strong><span>Riktige svar</span></div>
+<div class="stat"><strong id="level">A1</strong><span>Nivå</span></div>
+</div>
+<h3>🏅 Prestasjoner</h3>
+<div id="achievements"></div>
+<button class="primary" id="again">Start ny økt</button>
+</section>
+
+<section class="card">
+<h2>📚 Dagens grammatikk</h2>
+<details><summary>En, ei eller et</summary><p>en bil, ei bok, et hus. Hunkjønnsord kan ofte også bruke «en» i moderne norsk.</p></details>
+<details><summary>Presens</summary><p>Jeg jobber. Hun spiser. Vi bruker presens om nåtid og vaner.</p></details>
+<details><summary>Preteritum</summary><p>I går jobbet jeg. Hun spiste. Preteritum brukes ofte om avsluttede handlinger i fortiden.</p></details>
+<details><summary>Ordstilling</summary><p>I en helsetning står det finitte verbet vanligvis på plass nummer to: «I dag jobber jeg».</p></details>
+<details><summary>Ikke</summary><p>Jeg snakker ikke norsk. «Ikke» står vanligvis etter det finitte verbet i en helsetning.</p></details>
+<details><summary>Spørsmål</summary><p>Ja/nei-spørsmål begynner vanligvis med verbet: «Snakker du norsk?»</p></details>
+</section>
+
+<section class="card">
+<h2>🏆 Poengtavle</h2>
+<div id="leaderboard">Ingen resultater ennå.</div>
+<button class="secondary" id="clearScores">Nullstill poengtavle</button>
+<p class="muted">Resultatene er lagret på denne enheten og i denne nettleseren.</p>
+</section>
+<footer>Norsk Grammatikk A1–A2 · Laget for øving</footer>
+
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id);
+const bank=[];
+function add(topic,q,answers,correct,hint,explanation){
+ bank.push({topic,q,answers,correct,hint,explanation});
+}
+const topicNames={
+ articles:"En, ei eller et",present:"Verb i presens",past:"Preteritum",
+ word:"Ordstilling",pronouns:"Pronomen",negation:"Ikke og ingen",
+ prep:"Preposisjoner",questions:"Spørsmål"
+};
+
+/* Artikler */
+[
+["bil","en", "hankjønn"],["bok","ei","hunkjønn"],["hus","et","intetkjønn"],
+["eple","et","intetkjønn"],["stol","en","hankjønn"],["bord","et","intetkjønn"],
+["dør","ei","hunkjønn"],["skole","en","hankjønn"],["barn","et","intetkjønn"],
+["katt","en","hankjønn"],["hund","en","hankjønn"],["vindu","et","intetkjønn"],
+["lampe","ei","hunkjønn"],["telefon","en","hankjønn"],["brev","et","intetkjønn"],
+["uke","ei","hunkjønn"],["dag","en","hankjønn"],["natt","ei","hunkjønn"],
+["språk","et","intetkjønn"],["jobb","en","hankjønn"],["butikk","en","hankjønn"],
+["melding","ei","hunkjønn"],["bilde","et","intetkjønn"],["kaffe","en","hankjønn"],
+["middag","en","hankjønn"],["jakke","ei","hunkjønn"],["tog","et","intetkjønn"],
+["buss","en","hankjønn"],["leilighet","en","hankjønn"],["familie","en","hankjønn"]
+].forEach(([noun,art,gender])=>{
+ const opts=art==="en"?["en","ei","et"]:art==="ei"?["ei","en","et"]:["et","en","ei"];
+ add("articles","Jeg har ___ "+noun+".",opts,opts.indexOf(art),
+ "Tenk på det grammatiske kjønnet: "+gender+".","Vi sier «"+art+" "+noun+"».");
+ add("articles","___ "+noun+" er her.",opts,opts.indexOf(art),
+ "Hvilken artikkel passer til «"+noun+"»?","Riktig uttrykk er «"+art+" "+noun+"».");
+});
+
+/* Presens og preteritum */
+const verbs=[
+["snakke","snakker","snakket","Jeg ___ norsk."],
+["jobbe","jobber","jobbet","Jeg ___ i dag."],
+["bo","bor","bodde","Jeg ___ i Norge."],
+["spise","spiser","spiste","Jeg ___ frokost."],
+["drikke","drikker","drakk","Jeg ___ vann."],
+["lese","leser","leste","Jeg ___ en bok."],
+["skrive","skriver","skrev","Jeg ___ en melding."],
+["kjøre","kjører","kjørte","Jeg ___ bil."],
+["sykle","sykler","syklet","Jeg ___ til jobb."],
+["løpe","løper","løp","Jeg ___ fort."],
+["reise","reiser","reiste","Jeg ___ til Oslo."],
+["kjøpe","kjøper","kjøpte","Jeg ___ mat."],
+["lage","lager","laget","Jeg ___ middag."],
+["vente","venter","ventet","Jeg ___ på bussen."],
+["åpne","åpner","åpnet","Jeg ___ døren."],
+["lukke","lukker","lukket","Jeg ___ vinduet."],
+["prøve","prøver","prøvde","Jeg ___ igjen."],
+["trenge","trenger","trengte","Jeg ___ hjelp."],
+["like","liker","likte","Jeg ___ kaffe."],
+["spille","spiller","spilte","Jeg ___ fotball."],
+["lære","lærer","lærte","Jeg ___ norsk."],
+["høre","hører","hørte","Jeg ___ musikk."],
+["se","ser","så","Jeg ___ en film."],
+["gå","går","gikk","Jeg ___ hjem."],
+["komme","kommer","kom","Jeg ___ snart."],
+["ta","tar","tok","Jeg ___ bussen."],
+["få","får","fikk","Jeg ___ en melding."],
+["finne","finner","fant","Jeg ___ nøklene."],
+["forstå","forstår","forsto","Jeg ___ spørsmålet."],
+["være","er","var","Jeg ___ hjemme."],
+["ha","har","hadde","Jeg ___ tid."],
+["gjøre","gjør","gjorde","Jeg ___ leksene."],
+["vite","vet","visste","Jeg ___ svaret."],
+["sove","sover","sov","Jeg ___ godt."],
+["snø","snør","snødde","Det ___ i dag."],
+["betale","betaler","betalte","Jeg ___ regningen."],
+["arbeide","arbeider","arbeidet","Jeg ___ hver dag."],
+["hjelpe","hjelper","hjalp","Jeg ___ en venn."],
+["sette","setter","satte","Jeg ___ koppen her."],
+["treffe","treffer","traff","Jeg ___ en venn."]
+];
+const subjects=[
+["Jeg","jeg"],["Du","du"],["Han","han"],["Hun","hun"],["Vi","vi"],
+["Dere","dere"],["De","de"]
+];
+verbs.forEach(([inf,pres,past,template],n)=>{
+ const distract=[pres,past,inf].filter((v,i,a)=>a.indexOf(v)===i);
+ if(distract.length<3)distract.push(inf+"e");
+ add("present",template.replace("Jeg",subjects[n%7][0]),distract,pres===distract[0]?0:distract.indexOf(pres),
+ "Infinitiv er «å "+inf+"». Velg presens.","Presens av «å "+inf+"» er «"+pres+"».");
+ add("past","I går ___ jeg.",[past,pres,inf],0,
+ "Se etter tidsuttrykket «I går».","Preteritum av «å "+inf+"» er «"+past+"».");
+ add("past","Forrige uke ___ jeg.",[past,pres,inf],0,
+ "«Forrige uke» viser til fortiden.","Riktig preteritum er «"+past+"».");
+});
+
+/* Ordstilling */
+[
+["Jeg bor i Norge.","Jeg i Norge bor.","Bor i Norge jeg."],
+["I dag jobber jeg.","I dag jeg jobber.","Jobber i dag jeg."],
+["Hun snakker ikke norsk.","Hun ikke snakker norsk.","Hun norsk ikke snakker."],
+["I morgen skal jeg jobbe.","I morgen jeg skal jobbe.","Jeg i morgen jobbe skal."],
+["Etter skolen spiller jeg fotball.","Etter skolen jeg spiller fotball.","Spiller etter skolen jeg fotball."],
+["Nå er han hjemme.","Nå han er hjemme.","Han hjemme nå er."],
+["Vi lærer norsk på skolen.","Vi norsk lærer på skolen.","Lærer vi på skolen norsk."],
+["Jeg liker å lese bøker.","Jeg å lese bøker liker.","Liker bøker jeg å lese."],
+["Hun kommer ikke i dag.","Hun ikke kommer i dag.","Ikke hun kommer i dag."],
+["På mandag begynner kurset.","På mandag kurset begynner.","Kurset på mandag begynner."]
+].forEach((a,i)=>add("word","Velg riktig setning.",a,0,
+"Det finitte verbet står vanligvis på plass nummer to i en helsetning.",
+"«"+a[0]+"» har riktig ordstilling."));
+
+/* Pronomen */
+[
+["___ heter Anna.",["Hun","Henne","Hennes"],0,"Subjektet står før verbet.","«Hun heter Anna.»"],
+["Kan du hjelpe ___?",["meg","jeg","min"],0,"Etter verbet bruker vi objektsform.","«Kan du hjelpe meg?»"],
+["Dette er ___ bil.",["min","meg","jeg"],0,"Vi bruker eiendomsord foran substantivet.","«Min bil» betyr bilen jeg eier."],
+["___ bor i Grimstad.",["Vi","Oss","Vår"],0,"Subjektet står før verbet.","«Vi bor i Grimstad.»"],
+["Jeg snakker med ___.",["ham","han","hans"],0,"Etter «med» bruker vi objektsform.","«Jeg snakker med ham.»"],
+["Er dette ___ bok?",["din","deg","du"],0,"Eiendomsordet beskriver hvem som eier boka.","«Din bok»."],
+["Jeg ser ___.",["henne","hun","hennes"],0,"Etter verbet trenger vi objektsform.","«Jeg ser henne.»"],
+["___ heter Leonid.",["Jeg","Meg","Min"],0,"Subjekt i første person entall.","«Jeg heter Leonid.»"],
+["Vi liker ___.",["dem","de","deres"],0,"Objektformen av «de» er «dem».","«Vi liker dem.»"],
+["Dette er ___ hus.",["vårt","oss","vi"],0,"Eiendomsord som passer til «vi».","«Vårt hus»."]
+].forEach(x=>add("pronouns",x[0],x[1],x[2],"Tenk på om setningen trenger subjekt, objekt eller eiendomsord.",x[3]));
+
+/* Negasjon */
+[
+["Jeg snakker ___ norsk.",["ikke","ingen","nei"],0,"«Ikke» brukes vanligvis sammen med verb.","«Jeg snakker ikke norsk.»"],
+["Jeg har ___ bil.",["ingen","ikke","nei"],0,"Bruk «ingen» foran et substantiv i entall som her.","«Jeg har ingen bil.»"],
+["Hun kommer ___.",["ikke","ingen","nei"],0,"Her nekter vi en handling.","«Hun kommer ikke.»"],
+["Vi har ___ penger.",["ikke","ingen","ingenting"],1,"«Penger» er et substantiv i flertall.","«Vi har ingen penger.»"],
+["Han spiser ___.",["ikke","ingen","nei"],0,"Plasser «ikke» etter verbet.","«Han spiser ikke.»"],
+["Jeg vet ___.",["ikke","ingen","nei"],0,"Nektelsen står etter verbet.","«Jeg vet ikke.»"],
+["Det er ___ problem.",["ikke","ingen","nei"],1,"Foran «problem» bruker vi «ingen» i denne setningen.","«Det er ingen problem» forekommer; «ikke noe problem» er også svært vanlig."]
+].forEach(x=>add("negation",x[0],x[1],x[2],x[3],x[4]));
+
+/* Preposisjoner */
+[
+["Jeg bor ___ Norge.",["i","på","til"],0,"Land bruker ofte «i».","«Jeg bor i Norge.»"],
+["Boka ligger ___ bordet.",["på","fra","til"],0,"Tenk på hvor boka ligger.","«På bordet.»"],
+["Jeg kommer ___ Ukraina.",["fra","på","i"],0,"Vi bruker «fra» om opprinnelse.","«Jeg kommer fra Ukraina.»"],
+["Jeg går ___ skolen.",["til","fra","av"],0,"«Til» viser retning mot et sted.","«Jeg går til skolen.»"],
+["Vi møtes ___ mandag.",["på","til","fra"],0,"For ukedager bruker vi ofte «på».","«På mandag.»"],
+["Jeg er ___ jobb.",["på","til","fra"],0,"Dette er et vanlig fast uttrykk.","«Jeg er på jobb.»"],
+["Hun er ___ bussen.",["på","i","fra"],0,"I norsk sier vi vanligvis «på bussen».","«Hun er på bussen.»"],
+["Koppen står ___ bordet.",["på","til","fra"],0,"En ting står oppå en flate.","«På bordet.»"],
+["Jeg reiser ___ Oslo.",["til","fra","på"],0,"«Til» brukes om reisemål.","«Jeg reiser til Oslo.»"],
+["Han kommer ___ jobb.",["fra","på","til"],0,"Her forteller vi hvor han kommer fra.","«Han kommer fra jobb.»"]
+].forEach(x=>add("prep",x[0],x[1],x[2],x[3],x[4]));
+
+/* Spørsmål */
+[
+["___ du norsk?",["Snakker","Snakker ikke","Du snakker"],0,"Ja/nei-spørsmål begynner vanligvis med verbet.","«Snakker du norsk?»"],
+["Hvor ___ du?",["bor","du bor","bor du er"],0,"Spørreordet står først, deretter verbet.","«Hvor bor du?»"],
+["Hva ___ du?",["heter","du heter","heter navn"],0,"Spør etter navn.","«Hva heter du?»"],
+["Hvor gammel ___ du?",["er","du er","har"],0,"Alder uttrykkes med «å være».","«Hvor gammel er du?»"],
+["Når ___ bussen?",["kommer","bussen kommer","kommer er"],0,"Spørreord + verb + subjekt.","«Når kommer bussen?»"],
+["___ du kaffe?",["Vil","Du vil","Vil ha du"],0,"Ja/nei-spørsmål starter med verbet.","«Vil du ha kaffe?»"],
+["Hvor ___ du fra?",["er","kommer fra er","du er"],0,"«Hvor er du fra?» er et vanlig spørsmål.","«Hvor er du fra?»"],
+["Hva ___ hun?",["gjør","hun gjør","gjør er"],0,"Spørreord + verb + subjekt.","«Hva gjør hun?»"]
+].forEach(x=>add("questions",x[0],x[1],x[2],x[3],x[4]));
+
+/* Generer ekstra variasjoner fra maler og verb.
+   Gjentatte grammatiske strukturer gir over 500 øvingsoppgaver. */
+const base=bank.slice();
+const fillers=[
+["I dag","Nå","Vanligvis","Hver morgen","Etter skolen","Om kvelden","På mandag","I helgen"],
+["hjemme","på skolen","på jobb","i Norge","i byen","med familien","på bussen","i butikken"]
+];
+for(let i=0;i<base.length;i++){
+ const b=base[i];
+ for(let v=0;v<4;v++){
+  const copy={
+   topic:b.topic,
+   q:b.q,
+   answers:b.answers.slice(),
+   correct:b.correct,
+   hint:b.hint,
+   explanation:b.explanation
+  };
+  if(b.topic==="word"){
+   const lead=fillers[0][(i+v)%fillers[0].length];
+   copy.q="Velg riktig setning med «"+lead+"».";
+   copy.answers=[
+    lead+" jobber jeg.",
+    lead+" jeg jobber.",
+    "Jobber jeg "+lead+"."
+   ];
+   copy.correct=0;
+   copy.hint="I en vanlig helsetning står verbet på plass nummer to.";
+   copy.explanation="«"+copy.answers[0]+"» følger vanlig norsk ordstilling.";
+  }
+  bank.push(copy);
+ }
+}
+function shuffle(a){
+ for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+let session=[],pos=0,score=0,streak=0,maxStreak=0,answered=0;
+let selected=-1,locked=false,seconds=600,tick=null,exam=false;
+function speak(text){
+ if(!("speechSynthesis" in window)){
+  alert("Denne nettleseren støtter ikke tale.");
+  return;
+ }
+ speechSynthesis.cancel();
+ const utter=new SpeechSynthesisUtterance(text);
+ utter.lang="nb-NO";
+ utter.rate=.85;
+ speechSynthesis.speak(utter);
+}
+function start(){
+ const topic=$("topic").value;
+ const mode=$("mode").value;
+ const pool=bank.filter(q=>topic==="all"||q.topic===topic);
+ if(!pool.length){alert("Ingen spørsmål for dette temaet.");return}
+ session=shuffle(pool.slice());
+ const count=mode==="exam"?20:mode==="quick"?10:Math.min(20,session.length);
+ session=session.slice(0,count);
+ pos=0;score=0;streak=0;maxStreak=0;answered=0;
+ selected=-1;locked=false;exam=mode==="exam";seconds=600;
+ $("setup").classList.add("hidden");
+ $("results").classList.add("hidden");
+ $("quiz").classList.remove("hidden");
+ clearInterval(tick);
+ if(exam){
+  tick=setInterval(()=>{
+   seconds--;
+   updateTimer();
+   if(seconds<=0)finish();
+  },1000);
+ }else $("timer").textContent="Øving";
+ render();
+}
+function updateTimer(){
+ $("timer").textContent="⏱ "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+}
+function render(){
+ if(pos>=session.length){finish();return}
+ const q=session[pos];
+ selected=-1;locked=false;
+ $("category").textContent=topicNames[q.topic]||q.topic;
+ $("progressText").textContent="Spørsmål "+(pos+1)+" av "+session.length;
+ $("bar").style.width=(pos/session.length*100)+"%";
+ $("question").textContent=q.q;
+ $("feedback").textContent="";
+ $("options").innerHTML="";
+ $("hint").disabled=false;
+ $("check").disabled=false;
+ $("next").disabled=true;
+ $("next").textContent=pos===session.length-1?"Se resultat →":"Neste spørsmål →";
+ q.answers.forEach((ans,i)=>{
+  const b=document.createElement("button");
+  b.className="option";
+  const letter=document.createElement("span");
+  letter.className="letter";
+  letter.textContent=String.fromCharCode(65+i);
+  const txt=document.createElement("span");
+  txt.textContent=ans;
+  b.append(letter,txt);
+  b.onclick=()=>{
+   if(locked)return;
+   selected=i;
+   document.querySelectorAll(".option").forEach(x=>x.classList.remove("selected"));
+   b.classList.add("selected");
+  };
+  $("options").appendChild(b);
+ });
+ $("points").textContent=score;
+ $("streak").textContent=streak;
+ $("percent").textContent=answered?Math.round(score/answered*100)+"%":"—";
+ if(exam)updateTimer();
+}
+function check(){
+ if(locked)return;
+ if(selected<0){$("feedback").textContent="Velg et svar først.";return}
+ const q=session[pos];
+ locked=true;answered++;
+ const correct=selected===q.correct;
+ if(correct){score++;streak++;maxStreak=Math.max(maxStreak,streak)}
+ else streak=0;
+ const buttons=[...document.querySelectorAll(".option")];
+ buttons.forEach((b,i)=>{
+  b.disabled=true;
+  if(i===q.correct)b.classList.add("correct");
+  if(i===selected&&!correct)b.classList.add("wrong");
+ });
+ $("feedback").innerHTML="";
+ const title=document.createElement("strong");
+ title.className=correct?"good":"bad";
+ title.textContent=correct?"✅ Riktig! ":"❌ Ikke helt. ";
+ const detail=document.createElement("span");
+ detail.textContent=q.explanation;
+ $("feedback").append(title,detail);
+ $("points").textContent=score;
+ $("streak").textContent=streak;
+ $("percent").textContent=Math.round(score/answered*100)+"%";
+ $("bar").style.width=((pos+1)/session.length*100)+"%";
+ $("check").disabled=true;
+ $("next").disabled=false;
+}
+function finish(){
+ if($("quiz").classList.contains("hidden"))return;
+ clearInterval(tick);tick=null;
+ $("quiz").classList.add("hidden");
+ $("results").classList.remove("hidden");
+ const pct=answered?Math.round(score/answered*100):0;
+ $("summary").textContent=($("student").value.trim()||"Elev")+
+ " – du svarte riktig på "+score+" av "+answered+" spørsmål.";
+ $("finalScore").textContent=score;
+ $("finalPercent").textContent=pct+"%";
+ const level=pct>=90?"A2":pct>=70?"A1+": "A1";
+ $("level").textContent=level;
+ const awards=[];
+ if(score>=1)awards.push("🌱 Første riktige svar");
+ if(pct>=80)awards.push("⭐ God grammatikk");
+ if(maxStreak>=5)awards.push("🔥 Fem riktige på rad");
+ if(score===session.length&&session.length>0)awards.push("🏆 Perfekt økt");
+ if(exam)awards.push("📝 Fullført eksamen");
+ $("achievements").textContent=awards.length?awards.join(" · "):"Fortsett å øve for å få din første prestasjon!";
+ saveScore(pct);
+ renderScores();
+}
+function saveScore(pct){
+ let rows=[];
+ try{rows=JSON.parse(localStorage.getItem("norskA1Scores")||"[]")}catch(e){}
+ rows.push({
+  name:$("student").value.trim()||"Elev",
+  score:score,total:answered,pct:pct,
+  date:new Date().toLocaleDateString("no-NO")
+ });
+ rows.sort((a,b)=>b.pct-a.pct||b.score-a.score);
+ try{localStorage.setItem("norskA1Scores",JSON.stringify(rows.slice(0,20)))}catch(e){}
+}
+function renderScores(){
+ let rows=[];
+ try{rows=JSON.parse(localStorage.getItem("norskA1Scores")||"[]")}catch(e){}
+ const box=$("leaderboard");box.innerHTML="";
+ if(!rows.length){box.textContent="Ingen resultater ennå.";return}
+ const table=document.createElement("table");
+ const thead=document.createElement("tr");
+ ["Plass","Navn","Poeng","Riktige"].forEach(t=>{
+  const th=document.createElement("th");th.textContent=t;thead.appendChild(th);
+ });
+ table.appendChild(thead);
+ rows.forEach((r,i)=>{
+  const tr=document.createElement("tr");
+  [i+1,r.name,r.score,r.pct+"%"].forEach(t=>{
+   const td=document.createElement("td");td.textContent=t;tr.appendChild(td);
+  });
+  table.appendChild(tr);
+ });
+ box.appendChild(table);
+}
+$("start").onclick=start;
+$("check").onclick=check;
+$("next").onclick=()=>{pos++;render()};
+$("hint").onclick=()=>{
+ if(!session[pos])return;
+ $("feedback").textContent="💡 "+session[pos].hint;
+};
+$("listen").onclick=()=>session[pos]&&speak(session[pos].q+" "+session[pos].answers.join(". "));
+$("quit").onclick=()=>{
+ if(confirm("Vil du avslutte øvingen?"))finish();
+};
+$("again").onclick=()=>{
+ $("results").classList.add("hidden");
+ $("setup").classList.remove("hidden");
+};
+$("clearScores").onclick=()=>{
+ if(confirm("Vil du slette alle resultatene på denne enheten?")){
+  localStorage.removeItem("norskA1Scores");
+  renderScores();
+ }
+};
+renderScores();
+</script>
+</body>
+</html>
